@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EventFlow</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --brown-900: #2C1A0E; --brown-800: #3E2514; --brown-700: #5C3518;
+    --brown-600: #7A4A22; --brown-500: #9A5E2C; --brown-400: #B8783C;
+    --brown-300: #D09A68; --brown-200: #E4C4A0; --brown-100: #F0DFC8;
+    --beige-900: #4A3828; --beige-800: #6B5040; --beige-700: #8C6E58;
+    --beige-600: #A88870; --beige-500: #C4A48A; --beige-400: #D8C0A8;
+    --beige-300: #E8D8C8; --beige-200: #F2E8DC; --beige-100: #FAF5EF;
+    --cream: #FDFAF6; --gold: #C49A3C; --gold-light: #E8C870;
+  }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--brown-900); overflow-x: hidden; }
+
+  /* NAVBAR */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+    background: rgba(253,250,246,0.96); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--beige-300);
+    padding: 0 2rem; height: 68px;
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  }
+  .nav-logo { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-weight: 700; color: var(--brown-800); text-decoration: none; letter-spacing: -0.02em; white-space: nowrap; flex-shrink: 0; }
+  .nav-logo span { color: var(--gold); }
+  .nav-links { display: flex; align-items: center; gap: 0.25rem; list-style: none; flex-shrink: 0; }
+  .nav-links a { text-decoration: none; font-size: 0.875rem; font-weight: 400; color: var(--beige-900); padding: 0.4rem 0.75rem; border-radius: 6px; transition: all 0.2s; white-space: nowrap; }
+  .nav-links a:hover { background: var(--beige-200); color: var(--brown-700); }
+  .nav-search { display: flex; align-items: center; gap: 0.5rem; background: var(--beige-200); border: 1px solid var(--beige-400); border-radius: 24px; padding: 0.35rem 1rem; flex: 1; max-width: 220px; min-width: 120px; }
+  .nav-search input { background: none; border: none; outline: none; font-family: 'DM Sans', sans-serif; font-size: 0.875rem; color: var(--brown-800); width: 100%; }
+  .nav-search input::placeholder { color: var(--beige-600); }
+  .nav-actions { display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0; }
+  .btn-create { background: var(--brown-700); color: var(--beige-100); border: none; border-radius: 8px; padding: 0.5rem 1.1rem; font-family: 'DM Sans', sans-serif; font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: all 0.2s; white-space: nowrap; display: flex; align-items: center; gap: 0.4rem; }
+  .btn-create:hover { background: var(--brown-600); transform: translateY(-1px); }
+  .user-menu-wrapper { position: relative; }
+  .btn-user { display: flex; align-items: center; gap: 0.5rem; background: var(--beige-200); border: 1px solid var(--beige-400); border-radius: 24px; padding: 0.35rem 0.9rem 0.35rem 0.5rem; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; font-size: 0.875rem; color: var(--brown-800); white-space: nowrap; }
+  .btn-user:hover { background: var(--beige-300); }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, var(--brown-500), var(--gold)); display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 600; color: white; flex-shrink: 0; }
+  .dropdown-arrow { width: 14px; height: 14px; fill: none; stroke: var(--beige-700); stroke-width: 2; transition: transform 0.2s; }
+  .dropdown-menu { display: none; position: absolute; top: calc(100% + 8px); right: 0; background: var(--cream); border: 1px solid var(--beige-300); border-radius: 12px; box-shadow: 0 8px 32px rgba(60,37,20,0.15); min-width: 180px; overflow: hidden; z-index: 2000; }
+  .dropdown-menu.open { display: block; animation: fadeDown 0.15s ease; }
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+  .dropdown-header { padding: 0.75rem 1rem; border-bottom: 1px solid var(--beige-200); }
+  .dropdown-header p { font-size: 0.875rem; font-weight: 500; color: var(--brown-800); }
+  .dropdown-header span { font-size: 0.75rem; color: var(--beige-700); }
+  .dropdown-item { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 1rem; text-decoration: none; font-size: 0.875rem; color: var(--beige-900); transition: background 0.15s; cursor: pointer; border: none; background: none; width: 100%; font-family: 'DM Sans', sans-serif; }
+  .dropdown-item:hover { background: var(--beige-200); color: var(--brown-700); }
+  .dropdown-item.danger { color: #A32D2D; }
+  .dropdown-item.danger:hover { background: #FCEBEB; }
+  .dropdown-divider { height: 1px; background: var(--beige-200); margin: 0.25rem 0; }
+
+  /* HERO */
+  .hero { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 7rem 2rem 4rem; position: relative; overflow: hidden; text-align: center; }
+  .hero-bg { position: absolute; inset: 0; background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(154,94,44,0.12) 0%, transparent 70%), radial-gradient(ellipse 50% 40% at 80% 80%, rgba(196,154,60,0.08) 0%, transparent 60%), var(--cream); z-index: 0; }
+  .hero-pattern { position: absolute; inset: 0; background-image: repeating-linear-gradient(0deg, transparent, transparent 59px, rgba(154,94,44,0.05) 59px, rgba(154,94,44,0.05) 60px), repeating-linear-gradient(90deg, transparent, transparent 59px, rgba(154,94,44,0.05) 59px, rgba(154,94,44,0.05) 60px); z-index: 0; }
+  .hero-content { position: relative; z-index: 1; max-width: 780px; }
+  .hero-badge { display: inline-flex; align-items: center; gap: 0.4rem; background: var(--beige-200); border: 1px solid var(--beige-400); border-radius: 24px; padding: 0.35rem 1rem; font-size: 0.8rem; font-weight: 500; color: var(--brown-600); margin-bottom: 1.5rem; letter-spacing: 0.04em; }
+  .hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 700; line-height: 1.1; color: var(--brown-900); margin-bottom: 1.25rem; letter-spacing: -0.02em; }
+  .hero h1 .accent { color: var(--gold); font-style: italic; }
+  .hero p { font-size: 1.125rem; color: var(--beige-800); line-height: 1.7; max-width: 560px; margin: 0 auto 2.5rem; font-weight: 300; }
+  .hero-cta { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-bottom: 3.5rem; }
+  .btn-primary { background: var(--brown-700); color: var(--beige-100); border: none; border-radius: 10px; padding: 0.85rem 2rem; font-family: 'DM Sans', sans-serif; font-size: 1rem; font-weight: 500; cursor: pointer; transition: all 0.25s; text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem; }
+  .btn-primary:hover { background: var(--brown-600); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(92,53,24,0.25); }
+  .btn-secondary { background: transparent; color: var(--brown-700); border: 1.5px solid var(--brown-400); border-radius: 10px; padding: 0.85rem 2rem; font-family: 'DM Sans', sans-serif; font-size: 1rem; font-weight: 500; cursor: pointer; transition: all 0.25s; text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem; }
+  .btn-secondary:hover { background: var(--beige-200); transform: translateY(-2px); }
+  .hero-stats { display: flex; gap: 2.5rem; justify-content: center; flex-wrap: wrap; }
+  .stat { text-align: center; }
+  .stat-number { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 700; color: var(--brown-700); line-height: 1; }
+  .stat-label { font-size: 0.8rem; color: var(--beige-700); margin-top: 0.25rem; text-transform: uppercase; letter-spacing: 0.08em; }
+
+  /* SECTIONS */
+  .section { padding: 5rem 2rem; max-width: 1180px; margin: 0 auto; }
+  .section-header { text-align: center; margin-bottom: 3rem; }
+  .section-tag { display: inline-block; font-size: 0.75rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.12em; color: var(--gold); margin-bottom: 0.75rem; }
+  .section-title { font-family: 'Playfair Display', serif; font-size: clamp(1.75rem, 4vw, 2.75rem); font-weight: 600; color: var(--brown-900); letter-spacing: -0.02em; line-height: 1.2; }
+  .section-subtitle { font-size: 1rem; color: var(--beige-800); margin-top: 0.75rem; font-weight: 300; }
+
+  /* EVENTS */
+  .events-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; }
+  .event-card { background: white; border: 1px solid var(--beige-300); border-radius: 16px; overflow: hidden; transition: all 0.3s; cursor: pointer; }
+  .event-card:hover { transform: translateY(-4px); box-shadow: 0 16px 48px rgba(60,37,20,0.12); border-color: var(--beige-400); }
+  .event-card-img { height: 180px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 3rem; }
+  .event-card-img.music { background: linear-gradient(135deg, var(--brown-800), var(--brown-500)); }
+  .event-card-img.conference { background: linear-gradient(135deg, var(--beige-700), var(--beige-500)); }
+  .event-card-img.art { background: linear-gradient(135deg, var(--brown-600), var(--gold)); }
+  .event-badge { position: absolute; top: 12px; right: 12px; background: rgba(253,250,246,0.9); border-radius: 20px; padding: 0.25rem 0.75rem; font-size: 0.75rem; font-weight: 500; color: var(--brown-700); }
+  .event-card-body { padding: 1.25rem; }
+  .event-category { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--gold); margin-bottom: 0.4rem; }
+  .event-title { font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 600; color: var(--brown-900); margin-bottom: 0.5rem; line-height: 1.3; }
+  .event-meta { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 1rem; }
+  .event-meta-item { display: flex; align-items: center; gap: 0.4rem; font-size: 0.825rem; color: var(--beige-800); }
+  .event-footer { display: flex; align-items: center; justify-content: space-between; padding-top: 0.75rem; border-top: 1px solid var(--beige-200); }
+  .event-price { font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 600; color: var(--brown-700); }
+  .event-price span { font-family: 'DM Sans', sans-serif; font-size: 0.8rem; color: var(--beige-700); font-weight: 400; }
+  .event-participants { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; color: var(--beige-700); }
+  .avatars-stack { display: flex; }
+  .mini-avatar { width: 22px; height: 22px; border-radius: 50%; border: 2px solid white; margin-left: -6px; font-size: 0.55rem; display: flex; align-items: center; justify-content: center; font-weight: 600; color: white; }
+  .mini-avatar:first-child { margin-left: 0; }
+  .mini-avatar.a { background: var(--brown-500); }
+  .mini-avatar.b { background: var(--gold); }
+  .mini-avatar.c { background: var(--beige-700); }
+
+  /* FEATURES */
+  .features-bg { background: var(--brown-900); padding: 5rem 2rem; }
+  .features-inner { max-width: 1180px; margin: 0 auto; }
+  .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; margin-top: 3rem; }
+  .feature-card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 1.75rem; transition: all 0.3s; }
+  .feature-card:hover { background: rgba(255,255,255,0.08); border-color: rgba(196,154,60,0.4); }
+  .feature-icon { width: 48px; height: 48px; background: rgba(196,154,60,0.15); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; margin-bottom: 1rem; border: 1px solid rgba(196,154,60,0.3); }
+  .feature-title { font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 600; color: var(--beige-100); margin-bottom: 0.5rem; }
+  .feature-desc { font-size: 0.875rem; color: var(--beige-400); line-height: 1.65; font-weight: 300; }
+  .features-section-tag { color: var(--gold-light); }
+  .features-section-title { color: var(--beige-100); }
+  .features-section-subtitle { color: var(--beige-400); }
+
+  /* CALENDRIER */
+  .calendar-section { padding: 5rem 2rem; max-width: 1180px; margin: 0 auto; }
+  .calendar-preview { display: grid; grid-template-columns: 1fr 1.4fr; gap: 3rem; align-items: center; margin-top: 3rem; }
+  @media (max-width: 760px) { .calendar-preview { grid-template-columns: 1fr; } }
+  .calendar-widget { background: white; border: 1px solid var(--beige-300); border-radius: 20px; padding: 1.5rem; box-shadow: 0 4px 24px rgba(60,37,20,0.08); }
+  .cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+  .cal-month { font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 600; color: var(--brown-800); }
+  .cal-nav { background: none; border: none; cursor: pointer; color: var(--beige-600); font-size: 1rem; padding: 0.25rem; }
+  .cal-days-header { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; margin-bottom: 0.5rem; }
+  .cal-day-name { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--beige-600); padding: 0.25rem; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .cal-cell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; border-radius: 8px; cursor: pointer; color: var(--brown-800); transition: background 0.15s; position: relative; }
+  .cal-cell:hover { background: var(--beige-200); }
+  .cal-cell.today { background: var(--brown-700); color: white; font-weight: 600; }
+  .cal-cell.has-event::after { content: ''; position: absolute; bottom: 3px; width: 4px; height: 4px; border-radius: 50%; background: var(--gold); }
+  .cal-cell.today.has-event::after { background: var(--beige-100); }
+  .cal-cell.other-month { color: var(--beige-400); }
+  .upcoming-events { display: flex; flex-direction: column; gap: 1rem; }
+  .upcoming-item { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem; background: white; border: 1px solid var(--beige-300); border-radius: 12px; transition: all 0.2s; cursor: pointer; }
+  .upcoming-item:hover { border-color: var(--beige-400); box-shadow: 0 4px 16px rgba(60,37,20,0.08); }
+  .upcoming-date { background: var(--beige-200); border-radius: 10px; padding: 0.5rem 0.75rem; text-align: center; min-width: 52px; flex-shrink: 0; }
+  .upcoming-date .day { font-family: 'Playfair Display', serif; font-size: 1.3rem; font-weight: 700; color: var(--brown-700); line-height: 1; }
+  .upcoming-date .month { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--beige-700); font-weight: 500; }
+  .upcoming-info { flex: 1; }
+  .upcoming-title { font-size: 0.9rem; font-weight: 500; color: var(--brown-800); margin-bottom: 0.2rem; }
+  .upcoming-location { font-size: 0.78rem; color: var(--beige-700); }
+  .upcoming-count { font-size: 0.75rem; font-weight: 500; color: var(--brown-500); background: var(--beige-200); border-radius: 20px; padding: 0.2rem 0.6rem; white-space: nowrap; }
+
+  /* TÉMOIGNAGES */
+  .testimonials-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-top: 3rem; }
+  .testimonial-card { background: white; border: 1px solid var(--beige-300); border-radius: 16px; padding: 1.75rem; }
+  .stars { color: var(--gold); font-size: 0.9rem; margin-bottom: 1rem; letter-spacing: 0.1em; }
+  .testimonial-text { font-size: 0.925rem; color: var(--beige-900); line-height: 1.7; font-style: italic; margin-bottom: 1.25rem; font-weight: 300; }
+  .testimonial-author { display: flex; align-items: center; gap: 0.75rem; }
+  .author-avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.875rem; font-weight: 600; color: white; flex-shrink: 0; }
+  .author-name { font-size: 0.875rem; font-weight: 500; color: var(--brown-800); }
+  .author-role { font-size: 0.775rem; color: var(--beige-700); }
+
+  /* CTA */
+  .cta-section { padding: 6rem 2rem; text-align: center; background: linear-gradient(160deg, var(--brown-900) 0%, var(--brown-800) 60%, var(--brown-700) 100%); position: relative; overflow: hidden; }
+  .cta-section::before { content: ''; position: absolute; top: -50%; left: 50%; transform: translateX(-50%); width: 600px; height: 600px; background: radial-gradient(circle, rgba(196,154,60,0.12) 0%, transparent 70%); pointer-events: none; }
+  .cta-content { position: relative; z-index: 1; max-width: 640px; margin: 0 auto; }
+  .cta-title { font-family: 'Playfair Display', serif; font-size: clamp(2rem, 5vw, 3.25rem); font-weight: 700; color: var(--beige-100); line-height: 1.15; margin-bottom: 1rem; letter-spacing: -0.02em; }
+  .cta-title .accent { color: var(--gold-light); font-style: italic; }
+  .cta-subtitle { font-size: 1rem; color: var(--beige-400); margin-bottom: 2.5rem; font-weight: 300; line-height: 1.7; }
+  .cta-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+  .btn-gold { background: var(--gold); color: var(--brown-900); border: none; border-radius: 10px; padding: 0.9rem 2.25rem; font-family: 'DM Sans', sans-serif; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.25s; text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem; }
+  .btn-gold:hover { background: var(--gold-light); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(196,154,60,0.35); }
+  .btn-ghost { background: transparent; color: var(--beige-300); border: 1.5px solid rgba(255,255,255,0.25); border-radius: 10px; padding: 0.9rem 2.25rem; font-family: 'DM Sans', sans-serif; font-size: 1rem; font-weight: 500; cursor: pointer; transition: all 0.25s; text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.4); }
+
+  /* FOOTER */
+  footer { background: var(--brown-900); border-top: 1px solid rgba(255,255,255,0.08); padding: 2rem; text-align: center; }
+  .footer-logo { font-family: 'Playfair Display', serif; font-size: 1.25rem; font-weight: 700; color: var(--beige-300); margin-bottom: 0.5rem; }
+  .footer-logo span { color: var(--gold); }
+  footer p { font-size: 0.8rem; color: var(--beige-700); }
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav>
+  <a href="#" class="nav-logo">Event<span>Flow</span></a>
+  <ul class="nav-links">
+    <li><a href="#accueil">Accueil</a></li>
+    <li><a href="#evenements">Événements</a></li>
+    <li><a href="#calendrier">Calendrier</a></li>
+    <li><a href="#participants">Participants</a></li>
+    <li><a href="#statistiques">Statistiques</a></li>
+  </ul>
+  <div class="nav-search">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" placeholder="Rechercher un événement...">
+  </div>
+  <div class="nav-actions">
+    <button class="btn-create">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Créer un événement
+    </button>
+    <div class="user-menu-wrapper">
+      <button class="btn-user" onclick="toggleDropdown()">
+        <div class="avatar">AK</div>
+        Amina K.
+        <svg class="dropdown-arrow" id="dropArrow" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="dropdown-menu" id="dropMenu">
+        <div class="dropdown-header">
+          <p>Amina Kouyaté</p>
+          <span>amina.k@eventflow.sn</span>
+        </div>
+        <a class="dropdown-item" href="#">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          Mon profil
+        </a>
+        <a class="dropdown-item" href="#">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v2m0 16v2M4.22 4.22l1.42 1.42m12.72 12.72 1.42 1.42M2 12h2m16 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          Paramètres
+        </a>
+        <div class="dropdown-divider"></div>
+        <button class="dropdown-item danger" onclick="toggleDropdown()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Déconnexion
+        </button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="accueil">
+  <div class="hero-bg"></div>
+  <div class="hero-pattern"></div>
+  <div class="hero-content">
+    <div class="hero-badge">✦ Plateforme de gestion d'événements</div>
+    <h1>Créez des événements<br>qui <span class="accent">marquent les esprits</span></h1>
+    <p>De la conception à l'inscription, gérez chaque détail de vos événements avec élégance. Conférences, festivals, soirées — tout en un seul tableau de bord.</p>
+    <div class="hero-cta">
+      <a href="#" class="btn-primary">
+        Créer mon premier événement
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </a>
+      <a href="#evenements" class="btn-secondary">Découvrir les événements</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-number">2 400+</div><div class="stat-label">Événements créés</div></div>
+      <div class="stat"><div class="stat-number">48 K</div><div class="stat-label">Participants inscrits</div></div>
+      <div class="stat"><div class="stat-number">98%</div><div class="stat-label">Satisfaction</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ÉVÉNEMENTS -->
+<section id="evenements">
+  <div class="section">
+    <div class="section-header">
+      <div class="section-tag">✦ À la une</div>
+      <h2 class="section-title">Événements à venir</h2>
+      <p class="section-subtitle">Rejoignez des milliers de participants dans des expériences uniques</p>
+    </div>
+    <div class="events-grid">
+      <div class="event-card">
+        <div class="event-card-img music">🎵<span class="event-badge">Places restantes</span></div>
+        <div class="event-card-body">
+          <div class="event-category">Musique</div>
+          <div class="event-title">Festival des Rythmes Africains 2025</div>
+          <div class="event-meta">
+            <div class="event-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>12 Mai 2025</div>
+            <div class="event-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg>Dakar, Place de la Nation</div>
+          </div>
+          <div class="event-footer">
+            <div class="event-price">15 000 <span>FCFA</span></div>
+            <div class="event-participants"><div class="avatars-stack"><div class="mini-avatar a">M</div><div class="mini-avatar b">F</div><div class="mini-avatar c">D</div></div>+340 inscrits</div>
+          </div>
+        </div>
+      </div>
+      <div class="event-card">
+        <div class="event-card-img conference">💼<span class="event-badge">Gratuit</span></div>
+        <div class="event-card-body">
+          <div class="event-category">Conférence</div>
+          <div class="event-title">Sommet Tech & Innovation Afrique</div>
+          <div class="event-meta">
+            <div class="event-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>18–19 Mai 2025</div>
+            <div class="event-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg>CICAD, Dakar</div>
+          </div>
+          <div class="event-footer">
+            <div class="event-price">Gratuit</div>
+            <div class="event-participants"><div class="avatars-stack"><div class="mini-avatar a">A</div><div class="mini-avatar b">K</div><div class="mini-avatar c">S</div></div>+1 200 inscrits</div>
+          </div>
+        </div>
+      </div>
+      <div class="event-card">
+        <div class="event-card-img art">🎨<span class="event-badge">VIP dispo</span></div>
+        <div class="event-card-body">
+          <div class="event-category">Art & Culture</div>
+          <div class="event-title">Exposition Contemporaine — Diaspora & Identité</div>
+          <div class="event-meta">
+            <div class="event-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>1–30 Juin 2025</div>
+            <div class="event-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg>Musée IFAN, Dakar</div>
+          </div>
+          <div class="event-footer">
+            <div class="event-price">5 000 <span>FCFA</span></div>
+            <div class="event-participants"><div class="avatars-stack"><div class="mini-avatar a">L</div><div class="mini-avatar b">N</div><div class="mini-avatar c">P</div></div>+85 inscrits</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FONCTIONNALITÉS -->
+<div class="features-bg">
+  <div class="features-inner">
+    <div class="section-header">
+      <div class="section-tag features-section-tag">✦ Pourquoi EventFlow</div>
+      <h2 class="section-title features-section-title">Tout ce qu'il faut pour<br>organiser sans friction</h2>
+      <p class="section-subtitle features-section-subtitle">Un outil complet pensé pour les organisateurs exigeants</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">📅</div>
+        <div class="feature-title">Calendrier intelligent</div>
+        <div class="feature-desc">Visualisez tous vos événements sur un calendrier interactif. Détectez les conflits et optimisez votre planning en un coup d'œil.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">👥</div>
+        <div class="feature-title">Gestion des participants</div>
+        <div class="feature-desc">Inscriptions en ligne, listes d'attente, envoi de billets automatiques. Gérez des centaines de participants sans effort.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📊</div>
+        <div class="feature-title">Tableau de bord analytique</div>
+        <div class="feature-desc">Taux d'inscription, revenus, engagement — des tableaux de bord clairs pour piloter vos événements avec précision.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔔</div>
+        <div class="feature-title">Notifications automatiques</div>
+        <div class="feature-desc">Rappels, confirmations, mises à jour de dernière minute. Vos participants sont toujours informés, vous restez serein.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CALENDRIER -->
+<section id="calendrier">
+  <div class="calendar-section">
+    <div class="section-header">
+      <div class="section-tag">✦ Planning</div>
+      <h2 class="section-title">Votre calendrier d'événements</h2>
+      <p class="section-subtitle">Ne manquez aucune date importante</p>
+    </div>
+    <div class="calendar-preview">
+      <div class="calendar-widget">
+        <div class="cal-header">
+          <button class="cal-nav">‹</button>
+          <span class="cal-month">Mai 2025</span>
+          <button class="cal-nav">›</button>
+        </div>
+        <div class="cal-days-header">
+          <div class="cal-day-name">Lu</div><div class="cal-day-name">Ma</div><div class="cal-day-name">Me</div><div class="cal-day-name">Je</div><div class="cal-day-name">Ve</div><div class="cal-day-name">Sa</div><div class="cal-day-name">Di</div>
+        </div>
+        <div class="cal-grid">
+          <div class="cal-cell other-month">28</div><div class="cal-cell other-month">29</div><div class="cal-cell other-month">30</div><div class="cal-cell">1</div><div class="cal-cell">2</div><div class="cal-cell">3</div><div class="cal-cell">4</div>
+          <div class="cal-cell">5</div><div class="cal-cell">6</div><div class="cal-cell">7</div><div class="cal-cell">8</div><div class="cal-cell">9</div><div class="cal-cell has-event">10</div><div class="cal-cell">11</div>
+          <div class="cal-cell has-event">12</div><div class="cal-cell">13</div><div class="cal-cell">14</div><div class="cal-cell">15</div><div class="cal-cell">16</div><div class="cal-cell has-event">17</div><div class="cal-cell has-event">18</div>
+          <div class="cal-cell has-event">19</div><div class="cal-cell today has-event">20</div><div class="cal-cell">21</div><div class="cal-cell">22</div><div class="cal-cell">23</div><div class="cal-cell has-event">24</div><div class="cal-cell">25</div>
+          <div class="cal-cell">26</div><div class="cal-cell">27</div><div class="cal-cell">28</div><div class="cal-cell">29</div><div class="cal-cell">30</div><div class="cal-cell has-event">31</div><div class="cal-cell other-month">1</div>
+        </div>
+      </div>
+      <div>
+        <div class="upcoming-events">
+          <div class="upcoming-item">
+            <div class="upcoming-date"><div class="day">12</div><div class="month">Mai</div></div>
+            <div class="upcoming-info"><div class="upcoming-title">Festival des Rythmes Africains</div><div class="upcoming-location">📍 Dakar, Place de la Nation</div></div>
+            <div class="upcoming-count">340 inscrits</div>
+          </div>
+          <div class="upcoming-item">
+            <div class="upcoming-date"><div class="day">18</div><div class="month">Mai</div></div>
+            <div class="upcoming-info"><div class="upcoming-title">Sommet Tech & Innovation Afrique</div><div class="upcoming-location">📍 CICAD, Dakar</div></div>
+            <div class="upcoming-count">1 200 inscrits</div>
+          </div>
+          <div class="upcoming-item">
+            <div class="upcoming-date"><div class="day">24</div><div class="month">Mai</div></div>
+            <div class="upcoming-info"><div class="upcoming-title">Atelier Entrepreneuriat Féminin</div><div class="upcoming-location">📍 Centre Léopold Sédar Senghor</div></div>
+            <div class="upcoming-count">62 inscrits</div>
+          </div>
+          <div class="upcoming-item">
+            <div class="upcoming-date"><div class="day">31</div><div class="month">Mai</div></div>
+            <div class="upcoming-info"><div class="upcoming-title">Gala de Clôture — Mois de la Culture</div><div class="upcoming-location">📍 Hôtel Radisson Blu, Dakar</div></div>
+            <div class="upcoming-count">180 inscrits</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PARTICIPANTS / TÉMOIGNAGES -->
+<section id="participants">
+  <div class="section">
+    <div class="section-header">
+      <div class="section-tag">✦ Ils nous font confiance</div>
+      <h2 class="section-title">Ce que disent nos organisateurs</h2>
+      <p class="section-subtitle">Des professionnels qui ont transformé leur façon d'organiser</p>
+    </div>
+    <div class="testimonials-grid">
+      <div class="testimonial-card">
+        <div class="stars">★★★★★</div>
+        <p class="testimonial-text">« EventFlow a révolutionné la gestion de nos conférences annuelles. Le calendrier intégré nous fait économiser des heures chaque semaine. »</p>
+        <div class="testimonial-author">
+          <div class="author-avatar" style="background: linear-gradient(135deg, #5C3518, #9A5E2C);">MS</div>
+          <div><div class="author-name">Moussa Sarr</div><div class="author-role">Directeur — Forum Africain du Business</div></div>
+        </div>
+      </div>
+      <div class="testimonial-card">
+        <div class="stars">★★★★★</div>
+        <p class="testimonial-text">« La gestion des inscriptions est fluide, les participants reçoivent leurs billets en quelques secondes. Je ne pourrais plus m'en passer. »</p>
+        <div class="testimonial-author">
+          <div class="author-avatar" style="background: linear-gradient(135deg, #C49A3C, #7A4A22);">FK</div>
+          <div><div class="author-name">Fatou Koné</div><div class="author-role">Productrice — Festival Teranga</div></div>
+        </div>
+      </div>
+      <div class="testimonial-card">
+        <div class="stars">★★★★★</div>
+        <p class="testimonial-text">« Interface élégante, outil puissant. Mes clients sont impressionnés par la qualité des pages d'événements que je crée avec EventFlow. »</p>
+        <div class="testimonial-author">
+          <div class="author-avatar" style="background: linear-gradient(135deg, #3E2514, #8C6E58);">ND</div>
+          <div><div class="author-name">Ndéye Diallo</div><div class="author-role">Event Manager Freelance</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LIEN DASHBOARD / STATISTIQUES -->
+<div id="statistiques" style="background: var(--beige-100); border-top: 1px solid var(--beige-300); border-bottom: 1px solid var(--beige-300); padding: 4rem 2rem; text-align: center;">
+  <div style="max-width: 600px; margin: 0 auto;">
+    <div class="section-tag">✦ Tableau de bord</div>
+    <h2 style="font-family: 'Playfair Display', serif; font-size: clamp(1.75rem, 4vw, 2.5rem); font-weight: 600; color: var(--brown-900); margin: 0.5rem 0 1rem; letter-spacing: -0.02em;">Pilotez vos événements<br>en temps réel</h2>
+    <p style="font-size: 1rem; color: var(--beige-800); font-weight: 300; line-height: 1.7; margin-bottom: 2rem;">Accédez à votre tableau de bord pour visualiser vos statistiques, suivre vos participants et gérer l'ensemble de vos événements depuis un seul endroit.</p>
+    <a href="#" class="btn-primary" style="display: inline-flex;">
+      Accéder au dashboard
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+    </a>
+  </div>
+</div>
+
+<!-- CTA FINAL -->
+<div class="cta-section">
+  <div class="cta-content">
+    <h2 class="cta-title">Prêt à créer votre<br><span class="accent">prochain événement</span> ?</h2>
+    <p class="cta-subtitle">Rejoignez plus de 1 500 organisateurs qui font confiance à EventFlow pour donner vie à leurs idées.</p>
+    <div class="cta-actions">
+      <a href="#" class="btn-gold">
+        Commencer gratuitement
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </a>
+      <a href="#" class="btn-ghost">Voir une démo live</a>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">Event<span>Flow</span></div>
+  <p>© 2025 EventFlow — Projet Dev Frontend · M. SOUMARE · UNIPRO</p>
+</footer>
+
+<script>
+function toggleDropdown() {
+  const menu = document.getElementById('dropMenu');
+  const arrow = document.getElementById('dropArrow');
+  const isOpen = menu.classList.contains('open');
+  menu.classList.toggle('open');
+  arrow.style.transform = isOpen ? 'rotate(0deg)' : 'rotate(180deg)';
+}
+document.addEventListener('click', function(e) {
+  const wrapper = document.querySelector('.user-menu-wrapper');
+  if (!wrapper.contains(e.target)) {
+    document.getElementById('dropMenu').classList.remove('open');
+    document.getElementById('dropArrow').style.transform = 'rotate(0deg)';
+  }
+});
+</script>
+</body>
+</html>
