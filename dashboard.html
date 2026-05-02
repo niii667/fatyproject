@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard - EventFlow</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #F5F5F7;
+    --surface: #FFFFFF;
+    --surface-alt: #F7F5F0;
+    --text: #1F1D1B;
+    --muted: #6F6B66;
+    --border: #E5E1DB;
+    --primary: #2B2A29;
+    --accent: #C49A3C;
+    --accent-soft: rgba(196,154,60,0.12);
+    --success: #16A34A;
+    --danger: #B91C1C;
+  }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'DM Sans', sans-serif; min-height: 100vh; background: var(--bg); color: var(--text); }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; cursor: pointer; }
+  .layout { display: grid; grid-template-columns: 250px 1fr; min-height: 100vh; }
+  .sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 2rem 1.5rem; display: flex; flex-direction: column; }
+  .brand { margin-bottom: 2rem; }
+  .brand h1 { font-family: 'Playfair Display', serif; font-size: 1.8rem; line-height: 1; letter-spacing: -0.03em; }
+  .brand span { color: var(--accent); }
+  .brand small { display: block; margin-top: 0.35rem; color: var(--muted); }
+  .nav-section { margin-top: 1.5rem; }
+  .nav-section strong { display: block; font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem; }
+  .nav-list { list-style: none; display: grid; gap: 0.5rem; }
+  .nav-item { padding: 0.95rem 1rem; border-radius: 18px; color: var(--text); display: flex; justify-content: space-between; align-items: center; transition: background 0.2s; }
+  .nav-item:hover, .nav-item.active { background: var(--accent-soft); }
+  .nav-item.active { font-weight: 700; }
+  .nav-item span { color: var(--muted); font-size: 0.85rem; }
+  .sidebar-footer { margin-top: auto; font-size: 0.85rem; color: var(--muted); }
+  .main { padding: 2rem 2rem 3rem; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 2rem; }
+  .page-title { font-family: 'Playfair Display', serif; font-size: clamp(2rem, 2.5vw, 2.8rem); font-weight: 700; line-height: 1.05; }
+  .top-actions { display: flex; gap: 0.85rem; flex-wrap: wrap; }
+  .top-actions button { padding: 0.9rem 1.3rem; border-radius: 999px; border: 1px solid transparent; background: var(--surface); box-shadow: 0 8px 24px rgba(33,30,25,0.05); }
+  .top-actions .primary { background: var(--accent); color: white; border-color: rgba(196,154,60,0.2); }
+  .top-actions .secondary { color: var(--text); }
+  .overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+  .overview-card { padding: 1.5rem; border-radius: 24px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(33,30,25,0.05); }
+  .overview-card h4 { font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.9rem; }
+  .overview-card strong { display: block; font-size: 2rem; margin-bottom: 0.6rem; }
+  .overview-card p { color: var(--accent); font-weight: 700; }
+  .dashboard-grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: 1rem; margin-bottom: 2rem; }
+  .panel { border-radius: 28px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 14px 42px rgba(33,30,25,0.05); padding: 1.75rem; }
+  .panel h3 { margin-bottom: 0.75rem; font-size: 1.1rem; }
+  .panel small { color: var(--muted); display: block; margin-bottom: 1rem; }
+  .chart-placeholder { min-height: 260px; display: grid; place-items: center; border-radius: 22px; background: linear-gradient(180deg, #f9f7f2, #ffffff); color: var(--muted); font-weight: 700; }
+  .mini-grid { display: grid; gap: 1rem; }
+  .stat-block { display: grid; gap: 0.4rem; padding: 1rem 1.2rem; background: var(--surface-alt); border-radius: 20px; }
+  .stat-block strong { font-size: 1.35rem; }
+  .stat-block span { color: var(--muted); }
+  .table-card { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 620px; }
+  th, td { padding: 1rem 1rem; text-align: left; border-bottom: 1px solid #ece8e0; }
+  th { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.12em; }
+  td strong { display: block; margin-bottom: 0.25rem; }
+  td span { color: var(--muted); font-size: 0.95rem; }
+  .status { padding: 0.35rem 0.85rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+  .status-active { background: rgba(34,197,94,0.12); color: #15803d; }
+  .status-closed { background: rgba(220,38,38,0.12); color: #991b1b; }
+  .status-soon { background: rgba(234,179,8,0.16); color: #a16207; }
+  .footer { margin-top: 2rem; color: var(--muted); font-size: 0.9rem; }
+  @media (max-width: 1150px) { .layout { grid-template-columns: 1fr; } .sidebar { flex-direction: row; overflow-x: auto; min-height: auto; padding: 1.25rem; } .nav-section { flex: 1 1 100%; } .topbar { flex-direction: column; align-items: flex-start; } .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dashboard-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 720px) { .overview { grid-template-columns: 1fr; } .top-actions { width: 100%; } .top-actions button { flex: 1; } }
+</style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>Event<span>Flow</span></h1>
+        <small>Plateforme de gestion</small>
+      </div>
+      <nav class="nav-section">
+        <strong>Tableau de bord</strong>
+        <ul class="nav-list">
+          <li class="nav-item active">Overview<span>4</span></li>
+          <li class="nav-item">Événements<span>12</span></li>
+          <li class="nav-item">Participants<span>1.2k</span></li>
+          <li class="nav-item">Statistiques<span>5</span></li>
+        </ul>
+      </nav>
+      <nav class="nav-section">
+        <strong>Compte</strong>
+        <ul class="nav-list">
+          <li class="nav-item">Profil</li>
+          <li class="nav-item">Paramètres</li>
+          <li class="nav-item">Déconnexion</li>
+        </ul>
+      </nav>
+      <div class="sidebar-footer">© 2025 EventFlow</div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h1 class="page-title">Vue d’ensemble</h1>
+          <p class="subtitle">Toutes les données clés de votre plateforme d’événements sont ici.</p>
+        </div>
+        <div class="top-actions">
+          <a class="secondary" href="create-event.html" style="display:inline-flex;align-items:center;justify-content:center;">Importer</a>
+          <a class="primary" href="create-event.html" style="display:inline-flex;align-items:center;justify-content:center;">Ajouter un événement</a>
+        </div>
+      </div>
+
+      <section class="overview">
+        <article class="overview-card">
+          <h4>Événements actifs</h4>
+          <strong id="overview-events">0</strong>
+          <p id="overview-events-change">+0% ce mois-ci</p>
+        </article>
+        <article class="overview-card">
+          <h4>Participants</h4>
+          <strong id="overview-participants">0</strong>
+          <p id="overview-participants-change">+0% par rapport à la semaine dernière</p>
+        </article>
+        <article class="overview-card">
+          <h4>Billets vendus</h4>
+          <strong id="overview-tickets">0</strong>
+          <p id="overview-tickets-change">+0% ce trimestre</p>
+        </article>
+        <article class="overview-card">
+          <h4>Revenu</h4>
+          <strong id="overview-revenue">0€</strong>
+          <p id="overview-revenue-change">+0% depuis le mois dernier</p>
+        </article>
+      </section>
+
+      <section class="panel" id="onboarding-panel">
+        <h3>Bienvenue sur EventFlow</h3>
+        <small>Commencez par créer votre premier événement</small>
+        <div style="display:grid; gap:1rem; margin-top:1rem;">
+          <div style="padding:1rem; border-radius:18px; background:var(--surface-alt);">
+            <strong>1.</strong> Définissez le titre, la date et le lieu de votre premier événement.
+          </div>
+          <div style="padding:1rem; border-radius:18px; background:var(--surface-alt);">
+            <strong>2.</strong> Ajoutez vos participants et gérez les inscriptions.
+          </div>
+          <div style="padding:1rem; border-radius:18px; background:var(--surface-alt);">
+            <strong>3.</strong> Suivez les ventes, les statistiques et préparez votre communication.
+          </div>
+          <a href="create-event.html" style="display:inline-flex; align-items:center; justify-content:center; padding:1rem 1.3rem; border-radius:999px; background:var(--accent); color:white; width:max-content;">Créer un événement</a>
+        </div>
+      </section>
+
+      <section class="dashboard-grid">
+        <article class="panel">
+          <h3>Performance des événements</h3>
+          <small>Dernières 30 journées</small>
+          <div class="chart-placeholder" id="performance-chart">Graphique de performance</div>
+        </article>
+        <div class="mini-grid">
+          <article class="panel stat-block">
+            <strong id="conversion-rate">0%</strong>
+            <span>Taux de conversion</span>
+          </article>
+          <article class="panel stat-block">
+            <strong id="new-organizers">0</strong>
+            <span>Nouveaux organisateurs</span>
+          </article>
+          <article class="panel stat-block">
+            <strong id="avg-rating">0/5</strong>
+            <span>Note moyenne</span>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel table-card">
+        <h3>Événements à venir</h3>
+        <small>Planning et statuts des prochaines sessions</small>
+        <table>
+          <thead>
+            <tr>
+              <th>Événement</th>
+              <th>Date</th>
+              <th>Lieu</th>
+              <th>Participants</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody id="events-tbody">
+          </tbody>
+        </table>
+      </section>
+
+      <section class="dashboard-grid">
+        <article class="panel">
+          <h3>Répartition des participants</h3>
+          <small>Top zones géographiques</small>
+          <div class="chart-placeholder" id="participants-distribution">Graphique circulaire</div>
+        </article>
+        <article class="panel">
+          <h3>Actions récentes</h3>
+          <small>Dernières activités dans la plateforme</small>
+          <div class="mini-grid" id="recent-actions">
+          </div>
+        </article>
+      </section>
+
+      <div class="footer">EventFlow — Gestion complète d’événements</div>
+    </main>
+  </div>
+  <script>
+    const sampleEvents = [
+      { id: 1, userId: 1, title: 'Sommet EventFlow', subtitle: 'Masterclass marketing', date: '2025-05-12', location: 'Dakar', participants: 320, status: 'Actif', statusClass: 'status-active', revenue: 7200 },
+      { id: 2, userId: 2, title: 'Afterwork Premium', subtitle: 'Networking VIP', date: '2025-06-25', location: 'Dakar', participants: 180, status: 'Bientôt', statusClass: 'status-soon', revenue: 4500 },
+      { id: 3, userId: 1, title: 'Salon Créatif', subtitle: 'Exposition', date: '2025-07-03', location: 'Dakar', participants: 560, status: 'Actif', statusClass: 'status-active', revenue: 8100 }
+    ];
+
+    const sampleParticipants = [
+      { id: 1, userId: 1, name: 'Moussa', country: 'Sénégal' },
+      { id: 2, userId: 1, name: 'Amina', country: 'Sénégal' },
+      { id: 3, userId: 2, name: 'Lina', country: 'France' },
+      { id: 4, userId: 1, name: 'David', country: 'Maroc' },
+      { id: 5, userId: 1, name: 'Sara', country: 'Sénégal' },
+      { id: 6, userId: 2, name: 'Tarek', country: 'Tunisie' }
+    ];
+
+    const sampleActions = [
+      { label: '+24', detail: 'Invitations envoyées' },
+      { label: '+14', detail: 'Nouveaux clients' },
+      { label: '+8', detail: 'Événements créés' }
+    ];
+
+    function loadOrSeed(key, sample) {
+      const stored = localStorage.getItem(key);
+      if (stored) return JSON.parse(stored);
+      localStorage.setItem(key, JSON.stringify(sample));
+      return sample;
+    }
+
+    const currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+    const events = loadOrSeed('events', sampleEvents);
+    const participants = loadOrSeed('participants', sampleParticipants);
+    const userEvents = currentUser ? events.filter(event => event.userId === currentUser.id) : [];
+    const userParticipants = currentUser ? participants.filter(participant => participant.userId === currentUser.id) : [];
+    const ticketsSold = userEvents.reduce((sum, event) => sum + (event.participants || 0), 0);
+    const totalRevenue = userEvents.reduce((sum, event) => sum + (event.revenue || 0), 0);
+
+    document.getElementById('overview-events').textContent = userEvents.length;
+    document.getElementById('overview-participants').textContent = userParticipants.length;
+    document.getElementById('overview-tickets').textContent = ticketsSold.toLocaleString('fr-FR');
+    document.getElementById('overview-revenue').textContent = totalRevenue.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+
+    const conversionRateElement = document.getElementById('conversion-rate');
+    const newOrganizersElement = document.getElementById('new-organizers');
+    const avgRatingElement = document.getElementById('avg-rating');
+    const onboardingPanel = document.getElementById('onboarding-panel');
+    const performanceChart = document.getElementById('performance-chart');
+
+    const hasData = currentUser && userEvents.length > 0;
+    const conversionRate = hasData ? 85 : 0;
+    const newOrganizers = hasData ? 73 : 0;
+    const avgRating = hasData ? 4.8 : 0;
+
+    conversionRateElement.textContent = `${conversionRate}%`;
+    newOrganizersElement.textContent = newOrganizers;
+    avgRatingElement.textContent = `${avgRating}/5`;
+    performanceChart.textContent = hasData ? 'Graphique de performance' : 'Aucune donnée de performance disponible';
+
+    onboardingPanel.style.display = hasData ? 'none' : 'block';
+
+    const eventsTbody = document.getElementById('events-tbody');
+    eventsTbody.innerHTML = (currentUser ? userEvents : []).map(event => `
+      <tr>
+        <td><strong>${event.title}</strong><span>${event.subtitle}</span></td>
+        <td>${new Date(event.date).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })}</td>
+        <td>${event.location}</td>
+        <td>${event.participants}</td>
+        <td><span class="status ${event.statusClass}">${event.status}</span></td>
+      </tr>
+    `).join('');
+
+    const distribution = (currentUser ? userParticipants : []).reduce((acc, participant) => {
+      acc[participant.country] = (acc[participant.country] || 0) + 1;
+      return acc;
+    }, {});
+
+    const distNode = document.getElementById('participants-distribution');
+    distNode.innerHTML = currentUser ? Object.entries(distribution).map(([country, count]) => `
+      <div style="display:flex;justify-content:space-between;padding:0.75rem 1rem;background:var(--surface-alt);border-radius:18px;margin-bottom:0.75rem;">
+        <span>${country}</span><strong>${count}</strong>
+      </div>
+    `).join('') : '<p style="color: var(--muted);">Aucune donnée utilisateur disponible.</p>';
+
+    const actionsNode = document.getElementById('recent-actions');
+    if (hasData) {
+      actionsNode.innerHTML = sampleActions.map(action => `
+        <div class="stat-block"><strong>${action.label}</strong><span>${action.detail}</span></div>
+      `).join('');
+    } else {
+      actionsNode.innerHTML = `
+        <div class="stat-block"><strong>0</strong><span>Invitations envoyées</span></div>
+        <div class="stat-block"><strong>0</strong><span>Nouveaux clients</span></div>
+        <div class="stat-block"><strong>0</strong><span>Événements créés</span></div>
+      `;
+    }
+  </script>
+</body>
+</html>

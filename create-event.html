@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Créer un événement - EventFlow</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #F5F5F7;
+    --surface: #FFFFFF;
+    --surface-alt: #F7F5F0;
+    --text: #1F1D1B;
+    --muted: #6F6B66;
+    --border: #E5E1DB;
+    --accent: #C49A3C;
+    --accent-soft: rgba(196,154,60,0.12);
+    --success: #16A34A;
+    --danger: #B91C1C;
+  }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'DM Sans', sans-serif; min-height: 100vh; background: var(--bg); color: var(--text); }
+  a { color: inherit; text-decoration: none; }
+  .page { max-width: 1080px; margin: 0 auto; padding: 2rem; }
+  .header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 2rem; }
+  .title-block h1 { font-family: 'Playfair Display', serif; font-size: clamp(2rem, 3vw, 2.8rem); margin-bottom: 0.5rem; }
+  .title-block p { color: var(--muted); line-height: 1.7; }
+  .nav-link { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.9rem 1.3rem; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 10px 24px rgba(33,30,25,0.06); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 28px; padding: 2rem; box-shadow: 0 14px 40px rgba(33,30,25,0.05); }
+  .form-grid { display: grid; gap: 1.5rem; }
+  .field { display: grid; gap: 0.5rem; }
+  label { font-size: 0.95rem; font-weight: 600; color: var(--text); }
+  input, textarea, select { width: 100%; padding: 1rem 1.1rem; border-radius: 18px; border: 1px solid var(--border); background: var(--surface-alt); font-family: 'DM Sans', sans-serif; font-size: 1rem; color: var(--text); }
+  textarea { min-height: 160px; resize: vertical; }
+  .actions { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem; }
+  .btn-primary, .btn-secondary { padding: 1rem 1.5rem; border-radius: 999px; border: none; font-weight: 700; cursor: pointer; }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+  .alert { padding: 1rem 1.1rem; border-radius: 18px; margin-bottom: 1.5rem; display: none; }
+  .alert.success { background: #DCFCE7; color: #166534; border: 1px solid #86EFAC; }
+  .alert.error { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
+  @media (max-width: 720px) { .header { flex-direction: column; align-items: stretch; } }
+</style>
+</head>
+<body>
+  <div class="page">
+    <div class="header">
+      <div class="title-block">
+        <h1>Créer un événement</h1>
+        <p>Accompagnez votre utilisateur dans la création de son premier événement et remplissez les informations de base.</p>
+      </div>
+      <a class="nav-link" href="dashboard.html">Retour au dashboard</a>
+    </div>
+
+    <div class="card">
+      <div id="alert" class="alert"></div>
+      <form id="event-form" class="form-grid">
+        <div class="field">
+          <label for="title">Titre de l’événement</label>
+          <input id="title" type="text" placeholder="Ex. Sommet EventFlow" required>
+        </div>
+        <div class="field">
+          <label for="subtitle">Sous-titre</label>
+          <input id="subtitle" type="text" placeholder="Ex. Masterclass marketing" required>
+        </div>
+        <div class="field">
+          <label for="date">Date</label>
+          <input id="date" type="date" required>
+        </div>
+        <div class="field">
+          <label for="time">Heure</label>
+          <input id="time" type="time" required>
+        </div>
+        <div class="field">
+          <label for="location">Lieu</label>
+          <input id="location" type="text" placeholder="Ex. Dakar" required>
+        </div>
+        <div class="field">
+          <label for="capacity">Capacité</label>
+          <input id="capacity" type="number" min="0" placeholder="Nombre de places" required>
+        </div>
+        <div class="field">
+          <label for="price">Prix du billet (€)</label>
+          <input id="price" type="number" min="0" step="0.01" placeholder="Ex. 25" required>
+        </div>
+        <div class="field">
+          <label for="status">Statut</label>
+          <select id="status" required>
+            <option value="Actif">Actif</option>
+            <option value="Bientôt">Bientôt</option>
+            <option value="Complet">Complet</option>
+          </select>
+        </div>
+        <div class="field" style="grid-column: 1 / -1;">
+          <label for="description">Description</label>
+          <textarea id="description" placeholder="Décrivez votre événement"></textarea>
+        </div>
+        <div class="actions">
+          <button class="btn-primary" type="submit">Enregistrer l’événement</button>
+          <a class="btn-secondary" href="dashboard.html">Annuler</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const eventForm = document.getElementById('event-form');
+    const alertBox = document.getElementById('alert');
+
+    function showAlert(type, message) {
+      alertBox.textContent = message;
+      alertBox.className = 'alert ' + type;
+      alertBox.style.display = 'block';
+    }
+
+    function hideAlert() {
+      alertBox.style.display = 'none';
+    }
+
+    function getStatusClass(status) {
+      if (status === 'Actif') return 'status-active';
+      if (status === 'Bientôt') return 'status-soon';
+      if (status === 'Complet') return 'status-closed';
+      return 'status-active';
+    }
+
+    eventForm.addEventListener('submit', function(event) {
+      event.preventDefault();
+      hideAlert();
+
+      const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+      if (!currentUser) {
+        showAlert('error', 'Vous devez être connecté pour créer un événement.');
+        return;
+      }
+
+      const title = document.getElementById('title').value.trim();
+      const subtitle = document.getElementById('subtitle').value.trim();
+      const date = document.getElementById('date').value;
+      const time = document.getElementById('time').value;
+      const location = document.getElementById('location').value.trim();
+      const capacity = parseInt(document.getElementById('capacity').value, 10);
+      const price = parseFloat(document.getElementById('price').value);
+      const status = document.getElementById('status').value;
+      const description = document.getElementById('description').value.trim();
+
+      if (!title || !subtitle || !date || !time || !location || Number.isNaN(capacity) || Number.isNaN(price)) {
+        showAlert('error', 'Merci de remplir tous les champs obligatoires.');
+        return;
+      }
+
+      const storedEvents = JSON.parse(localStorage.getItem('events') || '[]');
+      const newEvent = {
+        id: Date.now(),
+        userId: currentUser.id,
+        title,
+        subtitle,
+        date,
+        time,
+        location,
+        participants: 0,
+        capacity,
+        price,
+        status,
+        statusClass: getStatusClass(status),
+        revenue: 0,
+        description
+      };
+
+      storedEvents.push(newEvent);
+      localStorage.setItem('events', JSON.stringify(storedEvents));
+      showAlert('success', 'Événement créé avec succès. Redirection...');
+      setTimeout(() => window.location.href = 'dashboard.html', 1200);
+    });
+  </script>
+</body>
+</html>

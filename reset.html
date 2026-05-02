@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Réinitialiser mot de passe - EventFlow</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --brown-900: #2C1A0E; --brown-800: #3E2514; --brown-700: #5C3518;
+    --brown-600: #7A4A22; --brown-500: #9A5E2C; --brown-400: #B8783C;
+    --brown-300: #D09A68; --brown-200: #E4C4A0; --brown-100: #F0DFC8;
+    --beige-900: #4A3828; --beige-800: #6B5040; --beige-700: #8C6E58;
+    --beige-600: #A88870; --beige-500: #C4A48A; --beige-400: #D8C0A8;
+    --beige-300: #E8D8C8; --beige-200: #F2E8DC; --beige-100: #FAF5EF;
+    --cream: #FDFAF6; --gold: #C49A3C; --gold-light: #E8C870;
+  }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--brown-900); overflow-x: hidden; min-height: 100vh; display: flex; flex-direction: column; }
+
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+    background: rgba(253,250,246,0.96); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--beige-300);
+    padding: 0 2rem; height: 68px;
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  }
+  .nav-logo { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-weight: 700; color: var(--brown-800); text-decoration: none; letter-spacing: -0.02em; white-space: nowrap; }
+  .nav-logo span { color: var(--gold); }
+  .nav-links { display: flex; align-items: center; gap: 0.75rem; list-style: none; }
+  .nav-links a { text-decoration: none; font-size: 0.9rem; color: var(--beige-900); padding: 0.45rem 0.75rem; border-radius: 10px; transition: background 0.2s; }
+  .nav-links a:hover { background: var(--beige-200); color: var(--brown-700); }
+
+  .reset-page { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: center; padding: 8rem 2rem 4rem; width: min(1200px, 100%); margin: 0 auto; flex: 1; }
+  .reset-panel, .reset-visual { background: white; border-radius: 28px; box-shadow: 0 24px 64px rgba(60,37,20,0.1); overflow: hidden; }
+  .reset-panel { padding: 3rem 3rem 2.5rem; }
+  .reset-visual { position: relative; min-height: 520px; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, rgba(196,154,60,0.18), rgba(253,250,246,0.95)); }
+  .reset-visual::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(circle at top left, rgba(196,154,60,0.2), transparent 32%), radial-gradient(circle at bottom right, rgba(154,94,44,0.12), transparent 24%); }
+
+  .reset-title { font-family: 'Playfair Display', serif; font-size: clamp(2.25rem, 4vw, 3.2rem); color: var(--brown-900); margin-bottom: 0.75rem; }
+  .reset-text { color: var(--beige-700); font-size: 1rem; line-height: 1.8; margin-bottom: 2rem; }
+  .form-group { display: grid; gap: 0.55rem; margin-bottom: 1.25rem; }
+  .form-label { font-size: 0.9rem; font-weight: 600; color: var(--brown-800); }
+  .form-input { width: 100%; padding: 0.95rem 1rem; border: 1px solid var(--beige-300); border-radius: 14px; background: var(--cream); font-family: 'DM Sans', sans-serif; font-size: 1rem; color: var(--brown-900); transition: border-color 0.2s, box-shadow 0.2s; }
+  .form-input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 4px rgba(196,154,60,0.1); }
+  .btn-primary { background: var(--brown-700); color: var(--beige-100); border: none; border-radius: 14px; padding: 1rem 1.2rem; font-size: 1rem; font-weight: 600; cursor: pointer; transition: transform 0.2s, background 0.2s; width: 100%; }
+  .btn-primary:hover { background: var(--brown-600); transform: translateY(-1px); }
+  .reset-actions { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 1rem; font-size: 0.95rem; color: var(--beige-700); }
+  .reset-actions a { color: var(--gold); text-decoration: none; font-weight: 600; }
+  .reset-actions a:hover { text-decoration: underline; }
+  .status-message { margin-top: 1rem; font-size: 0.95rem; color: var(--brown-700); }
+
+  .visual-card { position: relative; width: min(420px, 90%); padding: 2.5rem; border-radius: 32px; background: rgba(255,255,255,0.92); box-shadow: 0 20px 60px rgba(60,37,20,0.12); }
+  .visual-heading { font-family: 'Playfair Display', serif; font-size: 1.8rem; color: var(--brown-900); margin-bottom: 0.8rem; }
+  .visual-copy { color: var(--beige-700); line-height: 1.8; margin-bottom: 2rem; }
+  .visual-graphic { display: grid; place-items: center; width: 100%; height: 260px; border-radius: 28px; background: linear-gradient(135deg, rgba(154,94,44,0.12), rgba(196,154,60,0.06)); overflow: hidden; }
+  .visual-card-inner { width: 90%; height: 90%; background:linear-gradient(180deg, #fff 0%, #f6f1ea 100%); border-radius: 28px; display: grid; place-items: center; padding: 1.5rem; box-shadow: inset 0 2px 12px rgba(0,0,0,0.05); }
+  .visual-badge { display: inline-flex; align-items: center; gap: 0.5rem; background: rgba(196,154,60,0.14); border-radius: 999px; padding: 0.55rem 1rem; font-size: 0.85rem; color: var(--brown-900); margin-bottom: 1rem; }
+  .visual-info { display: grid; gap: 0.7rem; }
+  .visual-info h3 { font-size: 1.2rem; margin: 0; color: var(--brown-900); }
+  .visual-info p { margin: 0; color: var(--beige-700); line-height: 1.6; }
+
+  @media (max-width: 1040px) { .reset-page { grid-template-columns: 1fr; padding-top: 7rem; } .reset-visual { min-height: 420px; } }
+  @media (max-width: 680px) { nav { flex-direction: column; align-items: flex-start; height: auto; padding: 1rem 1.5rem; } .reset-page { padding: 7rem 1.25rem 3rem; gap: 1.5rem; } .reset-panel { padding: 2rem; } .visual-card { width: 100%; } }
+</style>
+</head>
+<body>
+  <nav>
+    <a href="index.html" class="nav-logo">Event<span>Flow</span></a>
+    <ul class="nav-links">
+      <li><a href="index.html#accueil">Accueil</a></li>
+      <li><a href="index.html#evenements">Événements</a></li>
+      <li><a href="index.html#calendrier">Calendrier</a></li>
+      <li><a href="index.html#participants">Participants</a></li>
+      <li><a href="index.html#statistiques">Statistiques</a></li>
+    </ul>
+  </nav>
+
+  <main class="reset-page">
+    <section class="reset-panel">
+      <h1 class="reset-title">Mot de passe oublié</h1>
+      <p class="reset-text">Entrez l'adresse email associée à votre compte. Vous pourrez ensuite choisir un nouveau mot de passe directement depuis cette page.</p>
+      <form id="reset-form">
+        <div class="form-group">
+          <label class="form-label" for="email">Email</label>
+          <input class="form-input" type="email" id="email" placeholder="votre@email.com" required>
+        </div>
+        <div id="password-step" style="display:none;">
+          <div class="form-group">
+            <label class="form-label" for="new-password">Nouveau mot de passe</label>
+            <input class="form-input" type="password" id="new-password" placeholder="Nouveau mot de passe" minlength="6">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="confirm-password">Confirmer le mot de passe</label>
+            <input class="form-input" type="password" id="confirm-password" placeholder="Confirmer le mot de passe" minlength="6">
+          </div>
+        </div>
+        <button class="btn-primary" type="submit" id="reset-action">Envoyer le lien</button>
+      </form>
+      <div class="reset-actions">
+        <a href="login.html">Retour à la connexion</a>
+        <span id="status-message"></span>
+      </div>
+    </section>
+
+    <aside class="reset-visual">
+      <div class="visual-card">
+        <span class="visual-badge">Sécurité renforcée</span>
+        <h2 class="visual-heading">Réinitialisation simple</h2>
+        <p class="visual-copy">Changez votre mot de passe en quelques secondes et retrouvez instantanément l'accès à votre espace organisateur.</p>
+        <div class="visual-graphic">
+          <div class="visual-card-inner">
+            <div class="visual-info">
+              <h3>Votre compte est protégé</h3>
+              <p>Nos données sont gérées localement dans votre navigateur. Seul vous pouvez réinitialiser votre mot de passe depuis ce dispositif.</p>
+              <p>Après validation, cliquez sur « Retour à la connexion » pour accéder à votre espace EventFlow.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <div class="footer-logo">Event<span>Flow</span></div>
+    <p>© 2025 EventFlow — Application de gestion d'événements</p>
+  </footer>
+
+  <script>
+    const resetForm = document.getElementById('reset-form');
+    const emailInput = document.getElementById('email');
+    const passwordStep = document.getElementById('password-step');
+    const newPasswordInput = document.getElementById('new-password');
+    const confirmPasswordInput = document.getElementById('confirm-password');
+    const resetAction = document.getElementById('reset-action');
+    const statusMessage = document.getElementById('status-message');
+    let resetUser = null;
+
+    resetForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      const email = emailInput.value.trim();
+      const users = JSON.parse(localStorage.getItem('users') || '[]');
+
+      if (!resetUser) {
+        if (!email) {
+          statusMessage.textContent = 'Veuillez entrer une adresse email valide.';
+          return;
+        }
+
+        const user = users.find(u => u.email === email);
+        if (!user) {
+          statusMessage.textContent = 'Aucun compte trouvé pour cet email.';
+          return;
+        }
+
+        resetUser = user;
+        emailInput.disabled = true;
+        passwordStep.style.display = 'block';
+        resetAction.textContent = 'Réinitialiser le mot de passe';
+        statusMessage.textContent = 'Compte trouvé. Choisissez un nouveau mot de passe.';
+        return;
+      }
+
+      const newPassword = newPasswordInput.value;
+      const confirmPassword = confirmPasswordInput.value;
+
+      if (!newPassword || !confirmPassword) {
+        statusMessage.textContent = 'Veuillez saisir et confirmer votre nouveau mot de passe.';
+        return;
+      }
+      if (newPassword.length < 6) {
+        statusMessage.textContent = 'Le mot de passe doit contenir au moins 6 caractères.';
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        statusMessage.textContent = 'Les mots de passe ne correspondent pas.';
+        return;
+      }
+
+      const updatedUsers = users.map(u => {
+        if (u.email === resetUser.email) {
+          return { ...u, password: newPassword };
+        }
+        return u;
+      });
+      localStorage.setItem('users', JSON.stringify(updatedUsers));
+      statusMessage.textContent = 'Mot de passe réinitialisé avec succès ! Retournez à la connexion.';
+      resetAction.disabled = true;
+      newPasswordInput.disabled = true;
+      confirmPasswordInput.disabled = true;
+    });
+  </script>
+</body>
+</html>
